@@ -1,0 +1,19 @@
+# Critères annoncés par les instituts pour le choix des candidats proposés aux sondés.
+# Fichier éditable à la main. Tant qu'aucune entrée ne correspond, le site affiche
+# « non communiqué ».
+#
+# Champs :
+#   institut    nom affiché de l'institut (ex. Ifop, OpinionWay, Toluna Harris Interactive)
+#   critere     texte court affiché dans la matrice et la vue par institut
+#   source      URL ou référence de la notice, du communiqué ou de la réponse
+#   date        date de l'annonce ou de la réponse (AAAA-MM-JJ)
+#   sondage_id  facultatif ; s'il est absent, le critère vaut pour tous les sondages de l'institut
+#
+# Exemple (à décommenter et adapter) :
+# criteres:
+#   - institut: Ifop
+#     critere: "Candidats ayant déclaré leur candidature et crédités d'au moins 1 % dans un sondage récent"
+#     source: "https://exemple.fr/reponse-ifop"
+#     date: "2027-01-15"
+
+criteres: []

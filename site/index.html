@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La fabrique de l'opinion</title>
+  <meta name="description" content="Qui les instituts testent, qui ils écartent, et ce que disent les sondages de la présidentielle 2027.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <h1>La fabrique de l'opinion</h1>
+        <p>Qui les instituts testent, qui ils écartent, et ce que disent les sondages de la présidentielle 2027</p>
+      </div>
+      <p class="meta-line">
+        Premier tour le 11 avril 2027 · second tour le 25 avril 2027<br>
+        Données à jour au <time datetime="{{GENERE_LE_ISO}}">{{GENERE_LE}}</time>
+      </p>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Sections">
+    <div class="wrap">
+      <ul>
+        <li><a href="#courbes">Intentions de vote</a></li>
+        <li><a href="#moyenne">Moyenne récente</a></li>
+        <li><a href="#avec-sans">Avec ou sans</a></li>
+        <li><a href="#duels">Second tour</a></li>
+        <li><a href="#matrice">Matrice</a></li>
+        <li><a href="#instituts">Instituts</a></li>
+        <li><a href="#methode">Méthode</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="contenu" class="wrap">
+    <section id="intro">
+      <p class="lead">Pour la présidentielle de 2027, les instituts de sondage ne proposent pas tous les mêmes noms aux personnes interrogées. Ce site réunit {{NB_SONDAGES}} sondages de premier tour, publiés par {{NB_INSTITUTS}} instituts, avec leurs {{NB_HYPOTHESES}} hypothèses de candidatures. Pour chaque sondage, il indique quels candidats étaient testés, lesquels étaient écartés, et le critère annoncé lorsqu'il est connu.</p>
+      <p class="caption">Sondax recense {{NB_SONDAX}} sondages. Ce site en compte {{NB_SONDAGES}}, parce que deux paires de sondages OpinionWay du même jour, fusionnées dans le fichier Sondax, ont été séparées d'après leurs notices. Le dernier terrain retenu s'est achevé le <time datetime="{{DERNIER_TERRAIN_ISO}}">{{DERNIER_TERRAIN}}</time>.</p>
+      <form class="filters" id="filtres">
+        <div class="field">
+          <span id="periode-label">Période</span>
+          <div class="seg" role="group" aria-labelledby="periode-label">
+            <button type="button" data-periode="tout" aria-pressed="true">Toute la période</button>
+            <button type="button" data-periode="juillet" aria-pressed="false">Depuis juillet</button>
+            <button type="button" data-periode="novembre" aria-pressed="false">Depuis novembre</button>
+            <button type="button" data-periode="recent" aria-pressed="false">30 derniers jours</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="institut">Institut</label>
+          <select id="institut">
+            <option value="tous">Tous les instituts</option>
+          </select>
+        </div>
+      </form>
+      <p class="caption" id="filtre-resume" aria-live="polite"></p>
+    </section>
+
+    <section id="courbes">
+      <h2>Les intentions de vote dans le temps</h2>
+      <p class="caption">Un point par sondage. La forme du point indique l'institut. Le score vient de l'hypothèse principale ; s'il n'y figure pas, c'est celui de l'hypothèse la plus large où le candidat apparaît, avec un marqueur creux. Un candidat absent de toutes les hypothèses apparaît en bas comme un cercle « non testé », cerclé s'il était déclaré à cette date. Les dates de déclaration et de retrait sont marquées.</p>
+      <div class="panel">
+        <div class="field" style="max-width:28rem;margin-bottom:0.8rem">
+          <label for="candidat-courbe">Candidat</label>
+          <select id="candidat-courbe"></select>
+        </div>
+        <div class="legend" id="legende-instituts"></div>
+        <div class="chart" id="chart-courbes"></div>
+        <details>
+          <summary>Voir les chiffres</summary>
+          <div class="table-scroll" id="table-courbes"></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="moyenne">
+      <h2>Moyenne récente</h2>
+      <p class="caption" id="moyenne-caption">Moyenne simple des hypothèses principales des sondages dont le terrain s'est achevé dans les 30 jours précédant le dernier terrain disponible. La mention sous chaque barre indique dans combien de ces hypothèses le candidat figurait.</p>
+      <div class="panel">
+        <div class="bars" id="moyennes"></div>
+      </div>
+    </section>
+
+    <section id="avec-sans">
+      <h2>Même sondage, avec ou sans un candidat</h2>
+      <p class="caption">Certains sondages interrogent le même échantillon sur plusieurs listes, dont l'une ne diffère de l'autre que par le retrait d'un ou deux candidats. La comparaison montre comment les voix se répartissent autrement. Les écarts sont en points, entre l'hypothèse sans le candidat et l'hypothèse avec.</p>
+      <div class="panel">
+        <div class="filters" style="margin-top:0">
+          <div class="field">
+            <label for="retire">Candidat retiré</label>
+            <select id="retire"></select>
+          </div>
+          <div class="field">
+            <label for="paire">Sondage</label>
+            <select id="paire"></select>
+          </div>
+        </div>
+        <div class="legend" id="legende-paire"></div>
+        <div class="chart" id="chart-paire"></div>
+        <div class="table-scroll" id="table-gains"></div>
+      </div>
+    </section>
+
+    <section id="duels">
+      <h2>Duels de second tour</h2>
+      <p class="caption">Duels testés au second tour. La forme du point indique l'institut, comme dans les courbes du premier tour. La ligne à 50 % sert de repère.</p>
+      <div class="panel">
+        <div class="field" style="max-width:28rem;margin-bottom:0.8rem">
+          <label for="duel">Duel</label>
+          <select id="duel"></select>
+        </div>
+        <div class="legend" id="legende-duel"></div>
+        <div class="chart" id="chart-duels"></div>
+        <details>
+          <summary>Voir les chiffres</summary>
+          <div class="table-scroll" id="table-duels"></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="matrice">
+      <h2>Matrice des sondages et des candidats</h2>
+      <p class="caption">Une ligne par sondage, du plus récent au plus ancien, selon la période et l'institut choisis. Un candidat déclaré à la date du terrain et non testé ressort par un cadre et un motif, pas seulement par la couleur. La colonne « critère annoncé » vaut « non communiqué » tant qu'aucune notice, aucun communiqué ou aucune réponse d'institut n'a été ajouté dans le fichier des critères.</p>
+      <div class="seg" role="group" aria-label="Colonnes de la matrice" style="margin-top:0.8rem">
+        <button type="button" data-colonnes="testes" aria-pressed="true">Candidats testés au moins une fois</button>
+        <button type="button" data-colonnes="tous" aria-pressed="false">Tous les candidats déclarés ou testés</button>
+      </div>
+      <div class="legend">
+        <span><i class="swatch toutes"></i>testé dans toutes les hypothèses</span>
+        <span><i class="swatch certaines"></i>testé dans certaines hypothèses</span>
+        <span><i class="swatch declare"></i>déclaré à la date du terrain, non testé</span>
+        <span><i class="swatch jamais"></i>non testé, non déclaré à cette date</span>
+      </div>
+      <div class="table-scroll">
+        <table class="matrix" id="matrice-table"></table>
+      </div>
+    </section>
+
+    <section id="instituts">
+      <h2>Vue par institut</h2>
+      <p class="caption">Sur la période choisie. « Candidats par hypothèse » est la moyenne du nombre de noms proposés dans une hypothèse de premier tour. Les candidats déclarés écartés ne comptent que les sondages réalisés alors qu'ils étaient déclarés et pas encore retirés.</p>
+      <div class="table-scroll">
+        <table id="table-instituts"></table>
+      </div>
+    </section>
+
+    <section id="candidats">
+      <h2>Candidats de référence</h2>
+      <p class="caption">Liste tirée de Wikipédia, « Candidatures à l'élection présidentielle française de 2027 », complétée par les personnes testées au moins une fois sans y être déclarées. Ce fichier reste éditable à la main.</p>
+      <div class="table-scroll">
+        <table id="table-candidats"></table>
+      </div>
+    </section>
+
+    <section id="criteres">
+      <h2>Critères annoncés</h2>
+      <p class="prose">Aucun critère de choix des candidats n'est renseigné pour l'instant. Les notices lues décrivent l'échantillon, les quotas, le redressement et le questionnaire, pas la raison pour laquelle certains noms sont proposés et d'autres non. Les libellés « offre élargie » ou « liste la plus large » nomment une hypothèse sans en donner le critère. La colonne reste donc à « non communiqué », en attendant les réponses des instituts. Ces réponses peuvent être ajoutées dans <code>criteres.yml</code>.</p>
+      <div class="table-scroll">
+        <table id="table-criteres"></table>
+      </div>
+    </section>
+
+    <section id="methode">
+      <h2>Méthode et sources</h2>
+      <div class="note">
+        Dernière mise à jour des données : <time datetime="{{GENERE_LE_ISO}}">{{GENERE_LE}}</time>.
+        Dernier terrain intégré : <time datetime="{{DERNIER_TERRAIN_ISO}}">{{DERNIER_TERRAIN}}</time>.
+      </div>
+      <ul class="prose">
+        <li>Résultats et listes de candidats : fichier Sondax <code>sondages-presidentielle-2027.csv</code>, « Sondax, d'après Wikipédia », licence CC BY-SA 4.0. <a href="https://sondax.fr/donnees.html">sondax.fr/donnees.html</a></li>
+        <li>Notices et commanditaires : jeu « Sondages de la présidentielle 2027 », tiré des notices de la Commission des sondages. <a href="https://www.data.gouv.fr/datasets/sondages-de-la-presidentielle-2027-intentions-de-vote-au-premier-tour-et-duels-de-second-tour">data.gouv.fr</a></li>
+        <li>Candidats déclarés, dates de déclaration et retraits : Wikipédia, « Candidatures à l'élection présidentielle française de 2027 », licence CC BY-SA 4.0.</li>
+        <li>Un candidat est compté « déclaré à la date du terrain » si sa déclaration est antérieure ou égale au dernier jour du terrain et s'il ne s'est pas retiré avant. Pour certaines candidatures, Wikipédia ne donne qu'un mois ou une indication vague.</li>
+        <li>Les hypothèses alternatives remplacent souvent un candidat par un autre du même courant : « testé dans certaines hypothèses » ne signifie donc pas toujours qu'un candidat a été écarté.</li>
+        <li>La liste officielle des candidats n'existera qu'après la clôture des parrainages, le 5 mars 2027. D'ici là, la liste de référence reste celle des déclarations publiques.</li>
+        <li>Après la publication de la liste officielle, les instituts doivent tester tous les candidats officiels, selon le rapport 2025-2026 de la Commission des sondages, § 2.3.1.</li>
+        <li>Les données dérivées de ce site sont diffusées sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, avec attribution à Sondax, d'après Wikipédia, et à Wikipédia.</li>
+      </ul>
+      <div class="links">
+        <a href="https://sondax.fr/donnees.html">Données Sondax<small>sondax.fr</small></a>
+        <a href="https://fr.wikipedia.org/wiki/Candidatures_%C3%A0_l%27%C3%A9lection_pr%C3%A9sidentielle_fran%C3%A7aise_de_2027">Candidatures 2027<small>Wikipédia</small></a>
+        <a href="https://www.commission-des-sondages.fr/notices/">Notices de la Commission des sondages<small>commission-des-sondages.fr</small></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>La fabrique de l'opinion · site statique, sans tracker ni cookie · données sous licence CC BY-SA 4.0.</p>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="wrap"><p class="callout">Les graphiques demandent JavaScript. Les sources et la note de méthode restent lisibles ci-dessus.</p></div>
+  </noscript>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
