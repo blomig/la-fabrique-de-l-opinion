@@ -29,6 +29,8 @@ python scripts/construire.py
 python -m http.server --directory dist 8080
 ```
 
+Le build ajoute une empreinte de cache aux adresses de `assets/style.css`, `assets/app.js` et `data/donnees.json`. Elle est calculée à partir du contenu du fichier, donc elle change dès que le style, le script ou les données changent, y compris lors de la mise à jour quotidienne.
+
 Pour rejouer la préparation sur un jeu de sources déjà téléchargé :
 
 ```bash

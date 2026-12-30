@@ -64,6 +64,11 @@ def main() -> int:
         errors.append("Le titre du site est absent de dist/index.html")
     if not os.path.isfile(os.path.join(BASE, "dist", "data", "donnees.json")):
         errors.append("dist/data/donnees.json est absent")
+    if 'assets/style.css?v=' not in index or 'assets/app.js?v=' not in index:
+        errors.append("Les empreintes de cache manquent dans dist/index.html")
+    js = open(os.path.join(BASE, "dist", "assets", "app.js"), encoding="utf-8").read()
+    if 'data/donnees.json?v=' not in js:
+        errors.append("L'empreinte de cache manque pour dist/data/donnees.json")
     if errors:
         print("Échecs :")
         for err in errors:
