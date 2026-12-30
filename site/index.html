@@ -137,7 +137,7 @@
       <p class="caption">Une ligne par sondage, du plus récent au plus ancien, selon la période et l'institut choisis. Un candidat déclaré à la date du terrain et non testé ressort par un cadre et un motif, pas seulement par la couleur. La colonne « critère annoncé » vaut « non communiqué » tant qu'aucune notice, aucun communiqué ou aucune réponse d'institut n'a été ajouté dans le fichier des critères.</p>
       <div class="seg" role="group" aria-label="Colonnes de la matrice" style="margin-top:0.8rem">
         <button type="button" data-colonnes="testes" aria-pressed="true">Candidats testés au moins une fois</button>
-        <button type="button" data-colonnes="tous" aria-pressed="false">Tous les candidats déclarés ou testés</button>
+        <button type="button" data-colonnes="tous" aria-pressed="false">Tous les candidats déclarés ou retirés</button>
       </div>
       <div class="legend">
         <span><i class="swatch toutes"></i>testé dans toutes les hypothèses</span>
@@ -160,7 +160,7 @@
 
     <section id="candidats">
       <h2>Candidats de référence</h2>
-      <p class="caption">Liste tirée de Wikipédia, « Candidatures à l'élection présidentielle française de 2027 », complétée par les personnes testées au moins une fois sans y être déclarées. Ce fichier reste éditable à la main.</p>
+      <p class="caption">Liste tirée de Wikipédia, « Candidatures à l'élection présidentielle française de 2027 » : candidats déclarés et candidatures retirées, avec leur date de retrait. Les personnalités testées sans être candidates ne figurent pas dans ce tableau.</p>
       <div class="table-scroll">
         <table id="table-candidats"></table>
       </div>
@@ -188,6 +188,7 @@
         <li>Les hypothèses alternatives remplacent souvent un candidat par un autre du même courant : « testé dans certaines hypothèses » ne signifie donc pas toujours qu'un candidat a été écarté.</li>
         <li>Sur le graphique des intentions de vote, le trait de chaque candidat est une tendance lissée, pas la liaison brute des sondages. Pour chaque date, le score lissé est la moyenne des scores publiés dans une fenêtre d'environ 30 jours, chaque sondage étant pondéré par un noyau tricube : les sondages proches de la date comptent davantage. La courbe s'interrompt lorsque le candidat n'est pas testé. Les points restent les scores publiés.</li>
         <li>La liste officielle des candidats n'existera qu'après la clôture des parrainages, le 5 mars 2027. D'ici là, la liste de référence reste celle des déclarations publiques.</li>
+        <li>Certains instituts ont aussi testé des personnalités qui ne sont pas candidates ({{PERSONNALITES_NON_CANDIDATES}}) ; elles ne sont pas affichées. Les hypothèses, les sondages et les scores publiés des autres candidats restent inchangés.</li>
         <li>Après la publication de la liste officielle, les instituts doivent tester tous les candidats officiels, selon le rapport 2025-2026 de la Commission des sondages, § 2.3.1.</li>
         <li>Les données dérivées de ce site sont diffusées sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, avec attribution à Sondax, d'après Wikipédia, et à Wikipédia.</li>
       </ul>

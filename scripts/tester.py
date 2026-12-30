@@ -32,8 +32,17 @@ def main() -> int:
         errors.append(f"Après séparation, 71 sondages attendus, obtenu {meta['sondages']}")
     if meta["instituts"] != 9:
         errors.append(f"9 instituts attendus, obtenu {meta['instituts']}")
-    if meta["candidats"] != 44:
-        errors.append(f"44 candidats attendus, obtenu {meta['candidats']}")
+    if meta["candidats"] != 33:
+        errors.append(f"33 candidats affichés attendus, obtenu {meta['candidats']}")
+    ids_affiches = {c["id"] for c in data["candidats"]}
+    for cid in ("bardella", "hollande", "knafo", "faure", "lagarde", "royal", "le-maire", "darmanin", "lecornu", "guedj", "maurel"):
+        if cid in ids_affiches:
+            errors.append(f"Personnalité non candidate encore affichée : {cid}")
+    for cid in ("bouamrane", "cazeneuve", "ruffin", "tondelier"):
+        if cid not in ids_affiches:
+            errors.append(f"Candidature retirée absente : {cid}")
+    if not any(cid == "knafo" for s in data["sondages"] for h in s["hypotheses"] for cid, _ in h["scores"]):
+        errors.append("Les scores publiés de Sarah Knafo ont été retirés des hypothèses")
     if meta["hypotheses"] != 306:
         errors.append(f"306 hypothèses attendues, obtenu {meta['hypotheses']}")
     if meta["duels"] != 138:

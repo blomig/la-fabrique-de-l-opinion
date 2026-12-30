@@ -511,8 +511,9 @@
           const sa = new Set(a.scores.map(([id]) => id));
           const sb = new Set(b.scores.map(([id]) => id));
           const inclus = [...sa].every((id) => sb.has(id));
-          if (inclus && sa.size < sb.size && sb.size - sa.size <= 2) {
-            out.push({ p, avec: b, sans: a, retires: [...sb].filter((id) => !sa.has(id)) });
+          const retires = [...sb].filter((id) => !sa.has(id));
+          if (inclus && sa.size < sb.size && sb.size - sa.size <= 2 && retires.every((id) => CAND[id])) {
+            out.push({ p, avec: b, sans: a, retires });
           }
         }
       }
@@ -559,7 +560,7 @@
   }
 
   function dessinerRedistribution(paire) {
-    const rows = paire.avec.scores.map(([id, v]) => {
+    const rows = paire.avec.scores.filter(([id]) => CAND[id]).map(([id, v]) => {
       const s = paire.sans.scores.find(([cid]) => cid === id);
       return { id, avec: v, sans: s ? s[1] : null, retire: paire.retires.includes(id) };
     }).sort((a, b) => b.avec - a.avec);
@@ -607,6 +608,7 @@
     const m = new Map();
     for (const p of polls) {
       for (const [a, , b] of p.duels) {
+        if (!CAND[a] || !CAND[b]) continue;
         const key = [a, b].sort((x, y) => nom(x).localeCompare(nom(y), "fr")).join("|");
         m.set(key, (m.get(key) || 0) + 1);
       }
