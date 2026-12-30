@@ -3,10 +3,11 @@
   const MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const FORMES = ["cercle", "carré", "triangle", "losange", "triangle inversé", "croix", "plus", "pentagone", "carré tourné"];
   const COULEURS = ["#3d4f66", "#5c6b4a", "#6b5344", "#4a5c6b", "#6b4a55", "#4a5560", "#5a4f6b", "#4f5e58", "#6b5e45"];
-  // Palette sans couleur de parti : teintes espacées, assez sombres pour le fond clair.
+  // Palette qualitative inspirée d'Okabe-Ito, légèrement désaturée et assez sombre
+  // pour rester lisible sur le fond clair. Elle ne reprend pas les couleurs de parti.
   const COULEURS_CANDIDATS = [
-    "#1f4e79", "#b15c38", "#3d6b4f", "#6b4c7a", "#8a6a2f", "#2f6f78",
-    "#8c3d4a", "#4a5d23", "#3f4f8a", "#7a4e32", "#2d6a8a", "#6e5a3a",
+    "#1f5f8b", "#a35412", "#1b7358", "#7d4f7a", "#6b4a38",
+    "#8a6a12", "#b84328", "#176270", "#8d4e68", "#4f6b32",
   ];
   const TIRETS_CANDIDATS = ["", "6 3", "2 2.5", "8 3 2 3"];
 
@@ -172,6 +173,48 @@
     return [state.candidat];
   }
 
+  function lisser(points) {
+    if (!points.length) return [];
+    if (points.length === 1) return [{ t: points[0].t, v: points[0].v }];
+    const rayon = 15;
+    const sortie = [];
+    const debut = points[0].t;
+    const fin = points[points.length - 1].t;
+    for (let t = debut; t <= fin; t += 2) {
+      const voisins = points.filter((p) => Math.abs(p.t - t) <= rayon);
+      if (!voisins.length) continue;
+      let sw = 0, sy = 0;
+      for (const p of voisins) {
+        const u = Math.abs(p.t - t) / rayon;
+        const w = Math.pow(1 - u * u * u, 3);
+        sw += w;
+        sy += w * p.v;
+      }
+      if (sw <= 0) continue;
+      sortie.push({ t, v: sy / sw });
+    }
+    if (!sortie.length || sortie[sortie.length - 1].t !== fin) {
+      const last = points[points.length - 1];
+      sortie.push({ t: last.t, v: last.v });
+    }
+    return sortie;
+  }
+
+  function segmentsTestes(polls, cid) {
+    const segments = [];
+    let cur = [];
+    for (const p of polls) {
+      const s = scoreDe(p, cid);
+      if (s) cur.push({ t: jourNum(p.fin), v: s.v });
+      else if (cur.length) {
+        segments.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length) segments.push(cur);
+    return segments;
+  }
+
   function candidatMisEnAvant(ids) {
     if (state.focus && ids.includes(state.focus)) return state.focus;
     if (ids.length === 1) return ids[0];
@@ -251,50 +294,46 @@
       const c = CAND[cid];
       const style = styleCandidat(cid);
       const g = svgEl("g", { class: "serie" + (avant === cid ? " actif" : ""), "data-cand": cid });
-      const pts = polls.map((p) => ({ p, s: scoreDe(p, cid) }));
-      let cur = [];
-      const flush = () => {
-        if (cur.length > 1) {
+      let dernierLisse = null;
+      for (const segment of segmentsTestes(polls, cid)) {
+        const courbe = lisser(segment);
+        if (courbe.length > 1) {
+          const points = courbe.map((q) => x(q.t) + "," + y(q.v)).join(" ");
           g.append(svgEl("polyline", {
-            points: cur.join(" "),
+            points,
             fill: "none",
             stroke: style.couleur,
-            "stroke-width": avant === cid ? 2.4 : 1.7,
+            "stroke-width": avant === cid ? 2.6 : 2,
             "stroke-dasharray": style.tiret,
-            opacity: 0.9,
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round",
           }));
           g.append(svgEl("polyline", {
-            points: cur.join(" "),
+            points,
             fill: "none",
             stroke: "transparent",
             "stroke-width": 10,
           }));
         }
-        cur = [];
-      };
-      for (const q of pts) {
-        if (q.s) cur.push(x(jourNum(q.p.fin)) + "," + y(q.s.v));
-        else flush();
+        if (courbe.length) dernierLisse = courbe[courbe.length - 1];
       }
-      flush();
 
-      let dernier = null;
-      for (const { p, s } of pts) {
+      for (const p of polls) {
+        const s = scoreDe(p, cid);
         if (!s) continue;
-        dernier = { p, s };
         const inst = INST.indexOf(p.institut);
         const st = statutDe(p, cid);
-        const pt = svgEl("g");
+        const pt = svgEl("g", { opacity: 0.55 });
         if (st.st === "certaines") {
-          pt.append(svgEl("circle", { cx: x(jourNum(p.fin)), cy: y(s.v), r: 6.1, fill: "#fff", stroke: style.couleur, "stroke-width": 1.2 }));
+          pt.append(svgEl("circle", { cx: x(jourNum(p.fin)), cy: y(s.v), r: 4.6, fill: "#fff", stroke: style.couleur, "stroke-width": 1 }));
         }
-        pt.append(marqueur(inst, x(jourNum(p.fin)), y(s.v), 3.6, style.couleur, style.couleur, !s.principale));
+        pt.append(marqueur(inst, x(jourNum(p.fin)), y(s.v), 2.7, style.couleur, style.couleur, !s.principale));
         const tip = svgEl("title");
         tip.textContent = `${p.institut}, ${dateCourte(p.fin)} : ${c.nom} ${pct(s.v)}${s.principale ? " (hypothèse principale)" : " (hypothèse n° " + s.hyp + ")"}, testé dans ${st.k} hypothèse${st.k > 1 ? "s" : ""} sur ${st.n}`;
         pt.append(tip);
         g.append(pt);
       }
-      if (dernier) fins.push({ cid, y: y(dernier.s.v), x: x(jourNum(dernier.p.fin)), couleur: style.couleur });
+      if (dernierLisse) fins.push({ cid, y: y(dernierLisse.v), x: x(dernierLisse.t), couleur: style.couleur });
       svg.append(g);
     });
 
@@ -459,7 +498,7 @@
     $("moyennes").innerHTML = rows.map((r) => `
       <div class="bar-row">
         <div class="bar-name">${nom(r.id)}</div>
-        <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${(r.m / max) * 100}%"></div></div>
+        <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${(r.m / max) * 100}%;background:${styleCandidat(r.id).couleur}"></div></div>
         <div class="bar-meta">${pct(r.m)} · ${r.n} / ${r.total}</div>
       </div>`).join("");
   }
@@ -591,6 +630,8 @@
       return;
     }
     const [a, b] = state.duel.split("|");
+    const cA = styleCandidat(a).couleur;
+    const cB = styleCandidat(b).couleur;
     const pts = [];
     for (const p of polls) {
       for (const [x, sx, y, sy] of p.duels) {
@@ -612,14 +653,14 @@
       svg.append(lab);
     });
     if (pts.length > 1) {
-      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sa)).join(" "), fill: "none", stroke: "#2c4456", "stroke-width": 1.5, opacity: 0.45 }));
-      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sb)).join(" "), fill: "none", stroke: "#8a8175", "stroke-width": 1.5, opacity: 0.45 }));
+      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sa)).join(" "), fill: "none", stroke: cA, "stroke-width": 1.5, opacity: 0.45 }));
+      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sb)).join(" "), fill: "none", stroke: cB, "stroke-width": 1.5, opacity: 0.45 }));
     }
     pts.forEach((q) => {
       const inst = INST.indexOf(q.p.institut);
       const g = svgEl("g");
-      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sa), 4, "#2c4456", "#2c4456", false));
-      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sb), 4, "#8a8175", "#8a8175", false));
+      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sa), 4, cA, cA, false));
+      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sb), 4, cB, cB, false));
       const tip = svgEl("title");
       tip.textContent = `${q.p.institut}, ${dateCourte(q.p.fin)} : ${nom(a)} ${pct(q.sa)}, ${nom(b)} ${pct(q.sb)}`;
       g.append(tip);
@@ -634,7 +675,7 @@
       svg.append(lab);
     }
     host.append(svg);
-    $("legende-duel").innerHTML = `<span><i class="swatch" style="background:#2c4456;border-radius:99px"></i>${nom(a)}</span><span><i class="swatch" style="background:#8a8175;border-radius:99px"></i>${nom(b)}</span><span>${pts.length} duel${pts.length > 1 ? "s" : ""}</span>`;
+    $("legende-duel").innerHTML = `<span><i class="swatch" style="background:${cA};border-radius:99px"></i>${nom(a)}</span><span><i class="swatch" style="background:${cB};border-radius:99px"></i>${nom(b)}</span><span>${pts.length} duel${pts.length > 1 ? "s" : ""}</span>`;
 
     const table = document.createElement("table");
     table.innerHTML = `<thead><tr><th>Sondage</th><th>${nom(a)}</th><th>${nom(b)}</th></tr></thead>`;
