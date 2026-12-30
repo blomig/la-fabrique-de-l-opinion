@@ -3,12 +3,21 @@
   const MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const FORMES = ["cercle", "carré", "triangle", "losange", "triangle inversé", "croix", "plus", "pentagone", "carré tourné"];
   const COULEURS = ["#3d4f66", "#5c6b4a", "#6b5344", "#4a5c6b", "#6b4a55", "#4a5560", "#5a4f6b", "#4f5e58", "#6b5e45"];
+  // Palette qualitative inspirée d'Okabe-Ito, légèrement désaturée et assez sombre
+  // pour rester lisible sur le fond clair. Elle ne reprend pas les couleurs de parti.
+  const COULEURS_CANDIDATS = [
+    "#1f5f8b", "#a35412", "#1b7358", "#7d4f7a", "#6b4a38",
+    "#8a6a12", "#b84328", "#176270", "#8d4e68", "#4f6b32",
+  ];
+  const TIRETS_CANDIDATS = ["", "6 3", "2 2.5", "8 3 2 3"];
 
   const state = {
     periode: "tout",
     institut: "tous",
     colonnes: "testes",
     candidat: "principaux",
+    focus: "",
+    legendesPretes: false,
     retire: "",
     paire: "",
     duel: "",
@@ -22,6 +31,9 @@
   const nom = (id) => (CAND[id] ? CAND[id].nom : id);
   const court = (id) => {
     const parts = nom(id).split(" ");
+    if (parts.length >= 2 && /^(Le|La|de|du)$/i.test(parts[parts.length - 2])) {
+      return parts.slice(-2).join(" ");
+    }
     return parts[parts.length - 1];
   };
   const fr = (v, dec = 1) => v.toFixed(dec).replace(".", ",").replace(/,0$/, "");
@@ -136,8 +148,77 @@
 
   function miniMarqueur(instIndex) {
     const svg = svgEl("svg", { width: 14, height: 14, "aria-hidden": "true" });
-    svg.append(marqueur(instIndex, 7, 7, 3.6, COULEURS[instIndex % 9], COULEURS[instIndex % 9], false));
+    svg.append(marqueur(instIndex, 7, 7, 3.6, "#3d4f66", "#3d4f66", false));
     return svg;
+  }
+
+  function ordreCouleurs() {
+    const tetes = moyenneRecente().slice(0, 6).map((r) => r.id);
+    const reste = testes().map((c) => c.id).filter((id) => !tetes.includes(id));
+    return tetes.concat(reste);
+  }
+
+  function styleCandidat(id) {
+    const ordre = ordreCouleurs();
+    const i = Math.max(0, ordre.indexOf(id));
+    return {
+      couleur: COULEURS_CANDIDATS[i % COULEURS_CANDIDATS.length],
+      tiret: TIRETS_CANDIDATS[Math.floor(i / COULEURS_CANDIDATS.length) % TIRETS_CANDIDATS.length],
+    };
+  }
+
+  function idsCourbe() {
+    if (state.candidat === "principaux") return moyenneRecente().slice(0, 6).map((r) => r.id);
+    if (state.candidat === "tous") return testes().map((c) => c.id);
+    return [state.candidat];
+  }
+
+  function lisser(points) {
+    if (!points.length) return [];
+    if (points.length === 1) return [{ t: points[0].t, v: points[0].v }];
+    const rayon = 15;
+    const sortie = [];
+    const debut = points[0].t;
+    const fin = points[points.length - 1].t;
+    for (let t = debut; t <= fin; t += 2) {
+      const voisins = points.filter((p) => Math.abs(p.t - t) <= rayon);
+      if (!voisins.length) continue;
+      let sw = 0, sy = 0;
+      for (const p of voisins) {
+        const u = Math.abs(p.t - t) / rayon;
+        const w = Math.pow(1 - u * u * u, 3);
+        sw += w;
+        sy += w * p.v;
+      }
+      if (sw <= 0) continue;
+      sortie.push({ t, v: sy / sw });
+    }
+    if (!sortie.length || sortie[sortie.length - 1].t !== fin) {
+      const last = points[points.length - 1];
+      sortie.push({ t: last.t, v: last.v });
+    }
+    return sortie;
+  }
+
+  function segmentsTestes(polls, cid) {
+    const segments = [];
+    let cur = [];
+    for (const p of polls) {
+      const s = scoreDe(p, cid);
+      if (s) cur.push({ t: jourNum(p.fin), v: s.v });
+      else if (cur.length) {
+        segments.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length) segments.push(cur);
+    return segments;
+  }
+
+  function candidatMisEnAvant(ids) {
+    if (state.focus && ids.includes(state.focus)) return state.focus;
+    if (ids.length === 1) return ids[0];
+    return "";
   }
 
   function remplirLegende(el, polls) {
@@ -159,95 +240,183 @@
   function dessinerCourbes(polls) {
     const host = $("chart-courbes");
     host.innerHTML = "";
-    const ids = state.candidat === "principaux"
-      ? moyenneRecente().slice(0, 6).map((r) => r.id)
-      : [state.candidat];
-    const W = 1080, L = 46, R = 28, T = 18;
-    const rowH = 128, gap = 28;
-    const H = T + ids.length * (rowH + gap) + 28;
+    const ids = idsCourbe();
+    if (state.focus && !ids.includes(state.focus)) state.focus = "";
+    const avant = candidatMisEnAvant(ids);
+    const etroit = window.matchMedia("(max-width: 720px)").matches;
+    const montrerNoms = ids.length <= 8;
+    const W = etroit ? 680 : 1080;
+    const L = etroit ? 108 : 132;
+    const R = montrerNoms ? (etroit ? 92 : 128) : 24;
+    const T = 18;
+    const plotH = etroit ? 340 : 390;
+    const fs = etroit ? 13 : 11;
+    const bandeTop = T + plotH + 16;
+    const rowH = ids.length > 12 ? 13 : 16;
+    const H = bandeTop + ids.length * rowH + 30;
     const t0 = polls.length ? Math.min(...polls.map((p) => jourNum(p.fin))) - 4 : jourNum("2026-02-20");
     const t1 = polls.length ? Math.max(...polls.map((p) => jourNum(p.fin))) + 4 : jourNum("2026-12-24");
     const x = (t) => L + ((t - t0) / Math.max(1, t1 - t0)) * (W - L - R);
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Courbes des intentions de vote par candidat" });
+    const vals = ids.flatMap((cid) => polls.map((p) => scoreDe(p, cid)).filter(Boolean).map((s) => s.v));
+    const maxV = Math.max(20, Math.ceil((Math.max(0, ...vals) + 2) / 5) * 5);
+    const y = (v) => T + plotH - (v / maxV) * plotH;
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      width: "100%",
+      role: "img",
+      "aria-label": "Intentions de vote dans le temps, tous les candidats choisis sur les mêmes axes",
+    });
 
-    ids.forEach((cid, ci) => {
+    for (let v = 0; v <= maxV; v += 10) {
+      svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#e3e0d8" }));
+      const lab = svgEl("text", { x: L - 8, y: y(v) + 4, "font-size": fs, "text-anchor": "end", fill: "#6a6a6a" });
+      lab.textContent = String(v);
+      svg.append(lab);
+    }
+
+    const marque = avant ? CAND[avant] : null;
+    const markDate = (iso, label) => {
+      if (!iso || !iso.startsWith("2026-")) return;
+      const t = jourNum(iso);
+      if (t < t0 || t > t1) return;
+      svg.append(svgEl("line", { x1: x(t), x2: x(t), y1: T, y2: T + plotH, stroke: "#6a6a6a", "stroke-dasharray": "3 3" }));
+      const tx = svgEl("text", { x: x(t) + 4, y: T + 12, "font-size": etroit ? 12 : 10, fill: "#6a6a6a" });
+      tx.textContent = label;
+      svg.append(tx);
+    };
+    if (marque) {
+      markDate(marque.declaration, "déclaration");
+      markDate(marque.retrait, "retrait");
+    }
+
+    const fins = [];
+    ids.forEach((cid) => {
       const c = CAND[cid];
-      const top = T + ci * (rowH + gap);
-      const vals = polls.map((p) => scoreDe(p, cid)).filter(Boolean).map((s) => s.v);
-      const maxV = Math.max(10, Math.ceil((Math.max(0, ...vals) + 2) / 5) * 5);
-      const y = (v) => top + rowH - (v / maxV) * rowH;
-      const title = svgEl("text", { x: L, y: top - 2, "font-size": 13, "font-weight": 600, fill: "#1c1c1c" });
-      title.textContent = c.nom;
-      const parti = svgEl("tspan", { fill: "#6a6a6a", "font-weight": 400 });
-      parti.textContent = "  " + c.parti;
-      title.append(parti);
-      svg.append(title);
-      [0, 10, 20, 30, 40].filter((v) => v <= maxV).forEach((v) => {
-        svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#e3e0d8" }));
-        const lab = svgEl("text", { x: L - 6, y: y(v) + 4, "font-size": 10.5, "text-anchor": "end", fill: "#6a6a6a" });
-        lab.textContent = String(v);
-        svg.append(lab);
-      });
-      const markDate = (iso, label) => {
-        if (!iso || !iso.startsWith("2026-")) return;
-        const t = jourNum(iso);
-        if (t < t0 || t > t1) return;
-        svg.append(svgEl("line", { x1: x(t), x2: x(t), y1: top, y2: top + rowH, stroke: "#6a6a6a", "stroke-dasharray": "3 3" }));
-        const tx = svgEl("text", { x: x(t) + 3, y: top + 11, "font-size": 10, fill: "#6a6a6a" });
-        tx.textContent = label;
-        svg.append(tx);
-      };
-      markDate(c.declaration, "déclaration");
-      markDate(c.retrait, "retrait");
-
-      const pts = polls.map((p) => ({ p, s: scoreDe(p, cid) }));
-      let cur = [];
-      const flush = () => {
-        if (cur.length > 1) svg.append(svgEl("polyline", { points: cur.join(" "), fill: "none", stroke: "#2c4456", "stroke-width": 1.5, opacity: 0.45 }));
-        cur = [];
-      };
-      for (const q of pts) {
-        if (q.s) cur.push(x(jourNum(q.p.fin)) + "," + y(q.s.v));
-        else flush();
+      const style = styleCandidat(cid);
+      const g = svgEl("g", { class: "serie" + (avant === cid ? " actif" : ""), "data-cand": cid });
+      let dernierLisse = null;
+      for (const segment of segmentsTestes(polls, cid)) {
+        const courbe = lisser(segment);
+        if (courbe.length > 1) {
+          const points = courbe.map((q) => x(q.t) + "," + y(q.v)).join(" ");
+          g.append(svgEl("polyline", {
+            points,
+            fill: "none",
+            stroke: style.couleur,
+            "stroke-width": avant === cid ? 2.6 : 2,
+            "stroke-dasharray": style.tiret,
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round",
+          }));
+          g.append(svgEl("polyline", {
+            points,
+            fill: "none",
+            stroke: "transparent",
+            "stroke-width": 10,
+          }));
+        }
+        if (courbe.length) dernierLisse = courbe[courbe.length - 1];
       }
-      flush();
 
-      for (const { p, s } of pts) {
+      for (const p of polls) {
+        const s = scoreDe(p, cid);
+        if (!s) continue;
         const inst = INST.indexOf(p.institut);
         const st = statutDe(p, cid);
-        const decl = declareLe(c, p.fin);
-        const g = svgEl("g");
-        const tip = svgEl("title");
-        if (!s) {
-          const cx = x(jourNum(p.fin));
-          const cy = top + rowH - 6;
-          if (decl) g.append(svgEl("circle", { cx, cy, r: 5.1, fill: "none", stroke: "#7a3b32", "stroke-width": 1.6 }));
-          g.append(svgEl("circle", { cx, cy, r: 3.3, fill: "#fff", stroke: "#6a6a6a", "stroke-width": 1.2, "stroke-dasharray": "2 1.5" }));
-          tip.textContent = `${p.institut}, ${dateCourte(p.fin)} : ${c.nom} non testé${decl ? " (déclaré à cette date)" : ""}`;
-        } else {
-          const col = COULEURS[inst % 9];
-          if (st.st === "certaines") g.append(svgEl("circle", { cx: x(jourNum(p.fin)), cy: y(s.v), r: 6.2, fill: "#fff", stroke: col, "stroke-width": 1.3 }));
-          g.append(marqueur(inst, x(jourNum(p.fin)), y(s.v), 3.7, col, col, !s.principale));
-          tip.textContent = `${p.institut}, ${dateCourte(p.fin)} : ${c.nom} ${pct(s.v)}${s.principale ? " (hypothèse principale)" : " (hypothèse n° " + s.hyp + ")"}, testé dans ${st.k} hypothèse${st.k > 1 ? "s" : ""} sur ${st.n}`;
+        const pt = svgEl("g", { opacity: 0.55 });
+        if (st.st === "certaines") {
+          pt.append(svgEl("circle", { cx: x(jourNum(p.fin)), cy: y(s.v), r: 4.6, fill: "#fff", stroke: style.couleur, "stroke-width": 1 }));
         }
-        g.append(tip);
-        svg.append(g);
+        pt.append(marqueur(inst, x(jourNum(p.fin)), y(s.v), 2.7, style.couleur, style.couleur, !s.principale));
+        const tip = svgEl("title");
+        tip.textContent = `${p.institut}, ${dateCourte(p.fin)} : ${c.nom} ${pct(s.v)}${s.principale ? " (hypothèse principale)" : " (hypothèse n° " + s.hyp + ")"}, testé dans ${st.k} hypothèse${st.k > 1 ? "s" : ""} sur ${st.n}`;
+        pt.append(tip);
+        g.append(pt);
       }
+      if (dernierLisse) fins.push({ cid, y: y(dernierLisse.v), x: x(dernierLisse.t), couleur: style.couleur });
+      svg.append(g);
     });
 
-    const months = [];
-    for (let m = 2; m <= 12; m++) {
+    if (montrerNoms) {
+      const labels = fins
+        .filter((lab) => !avant || ids.length === 1 || lab.cid === avant)
+        .sort((a, b) => a.y - b.y);
+      let prev = -20;
+      for (const lab of labels) {
+        let yy = lab.y;
+        if (yy < prev + 14) yy = prev + 14;
+        prev = yy;
+        const tx = svgEl("text", { x: Math.min(lab.x + 8, W - R + 6), y: yy + 4, "font-size": etroit ? 12 : 11, fill: lab.couleur });
+        tx.textContent = court(lab.cid);
+        svg.append(tx);
+      }
+    }
+
+    const bande = svgEl("g", { class: "bande-fond" });
+    bande.append(svgEl("line", { x1: L, x2: W - R, y1: bandeTop - 8, y2: bandeTop - 8, stroke: "#cfcabe" }));
+    svg.append(bande);
+
+    ids.forEach((cid, i) => {
+      const c = CAND[cid];
+      const style = styleCandidat(cid);
+      const cy = bandeTop + i * rowH + rowH / 2;
+      const g = svgEl("g", { class: "serie" + (avant === cid ? " actif" : ""), "data-cand": cid });
+      const lab = svgEl("text", { x: L - 8, y: cy + 3.5, "font-size": etroit ? 12 : (ids.length > 12 ? 9 : 10.5), "text-anchor": "end", fill: style.couleur });
+      lab.textContent = court(cid);
+      g.append(lab);
+      for (const p of polls) {
+        if (scoreDe(p, cid)) continue;
+        const decl = declareLe(c, p.fin);
+        const cx = x(jourNum(p.fin));
+        if (decl) g.append(svgEl("circle", { cx, cy, r: 4.6, fill: "none", stroke: "#7a3b32", "stroke-width": 1.4 }));
+        g.append(svgEl("circle", { cx, cy, r: 2.8, fill: "#fff", stroke: style.couleur, "stroke-width": 1.15, "stroke-dasharray": "2 1.4" }));
+        const tip = svgEl("title");
+        tip.textContent = `${p.institut}, ${dateCourte(p.fin)} : ${c.nom} non testé${decl ? " (déclaré à cette date)" : ""}`;
+        g.append(tip);
+      }
+      svg.append(g);
+    });
+
+    for (let m = 1; m <= 12; m++) {
       const iso = `2026-${String(m).padStart(2, "0")}-01`;
       const t = jourNum(iso);
-      if (t >= t0 - 3 && t <= t1 + 3) months.push({ t: Math.max(t, t0), label: MOIS[m - 1] });
-    }
-    months.forEach((m) => {
-      const tx = svgEl("text", { x: x(m.t), y: H - 8, "font-size": 11, "text-anchor": "middle", fill: "#6a6a6a" });
-      tx.textContent = m.label;
+      if (t < t0 - 3 || t > t1 + 3) continue;
+      const tx = svgEl("text", { x: x(Math.max(t, t0)), y: H - 8, "font-size": fs, "text-anchor": "middle", fill: "#6a6a6a" });
+      tx.textContent = MOIS[m - 1];
       svg.append(tx);
-    });
+    }
+
+    host.classList.toggle("isole", Boolean(avant) && ids.length > 1);
     host.append(svg);
+    svg.querySelectorAll(".serie").forEach((g) => {
+      const cid = g.getAttribute("data-cand");
+      g.addEventListener("mouseenter", () => appliquerFocus(cid, false));
+      g.addEventListener("mouseleave", () => appliquerFocus(state.focus, false));
+      g.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        state.focus = state.focus === cid ? "" : cid;
+        dessinerCourbes(pollsFiltres());
+      });
+    });
+
     remplirLegende($("legende-instituts"), polls);
+    remplirLegendeCandidats(ids, avant);
+    $("courbe-focus").textContent = avant && ids.length > 1
+      ? `${nom(avant)} est mis en avant. Les autres candidats sont estompés.`
+      : "Survolez ou sélectionnez un candidat pour l'isoler.";
+
+    if (!state.legendesPretes) {
+      const bloc = $("legende-candidats-bloc");
+      const blocInst = $("legende-instituts-bloc");
+      if (etroit) {
+        blocInst.removeAttribute("open");
+        bloc.setAttribute("open", "");
+      } else {
+        blocInst.setAttribute("open", "");
+        bloc.setAttribute("open", "");
+      }
+      state.legendesPretes = true;
+    }
 
     const table = document.createElement("table");
     table.innerHTML = "<thead><tr><th>Sondage</th><th>Candidat</th><th>Score</th><th>Statut</th></tr></thead>";
@@ -264,6 +433,48 @@
     table.append(tb);
     $("table-courbes").innerHTML = "";
     $("table-courbes").append(table);
+  }
+
+  function appliquerFocus(cid, verrouiller) {
+    const host = $("chart-courbes");
+    const ids = idsCourbe();
+    const actif = cid && ids.includes(cid) ? cid : "";
+    host.classList.toggle("isole", Boolean(actif) && ids.length > 1);
+    host.querySelectorAll(".serie").forEach((g) => {
+      g.classList.toggle("actif", g.getAttribute("data-cand") === actif);
+    });
+    if (verrouiller) state.focus = actif;
+    $("courbe-focus").textContent = actif && ids.length > 1
+      ? `${nom(actif)} est mis en avant. Les autres candidats sont estompés.`
+      : "Survolez ou sélectionnez un candidat pour l'isoler.";
+    document.querySelectorAll("#legende-candidats button").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.cand === (state.focus || actif)));
+    });
+  }
+
+  function remplirLegendeCandidats(ids, avant) {
+    const el = $("legende-candidats");
+    el.innerHTML = "";
+    ids.forEach((cid) => {
+      const style = styleCandidat(cid);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.cand = cid;
+      btn.setAttribute("aria-pressed", String(avant === cid && ids.length > 1));
+      const trait = document.createElement("i");
+      trait.className = "trait";
+      trait.style.borderTopColor = style.couleur;
+      trait.style.color = style.couleur;
+      if (style.tiret) trait.style.borderTopStyle = "dashed";
+      btn.append(trait, document.createTextNode(nom(cid)));
+      btn.addEventListener("mouseenter", () => appliquerFocus(cid, false));
+      btn.addEventListener("mouseleave", () => appliquerFocus(state.focus, false));
+      btn.addEventListener("click", () => {
+        state.focus = state.focus === cid ? "" : cid;
+        dessinerCourbes(pollsFiltres());
+      });
+      el.append(btn);
+    });
   }
 
   function moyenneRecente() {
@@ -287,7 +498,7 @@
     $("moyennes").innerHTML = rows.map((r) => `
       <div class="bar-row">
         <div class="bar-name">${nom(r.id)}</div>
-        <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${(r.m / max) * 100}%"></div></div>
+        <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${(r.m / max) * 100}%;background:${styleCandidat(r.id).couleur}"></div></div>
         <div class="bar-meta">${pct(r.m)} · ${r.n} / ${r.total}</div>
       </div>`).join("");
   }
@@ -300,8 +511,9 @@
           const sa = new Set(a.scores.map(([id]) => id));
           const sb = new Set(b.scores.map(([id]) => id));
           const inclus = [...sa].every((id) => sb.has(id));
-          if (inclus && sa.size < sb.size && sb.size - sa.size <= 2) {
-            out.push({ p, avec: b, sans: a, retires: [...sb].filter((id) => !sa.has(id)) });
+          const retires = [...sb].filter((id) => !sa.has(id));
+          if (inclus && sa.size < sb.size && sb.size - sa.size <= 2 && retires.every((id) => CAND[id])) {
+            out.push({ p, avec: b, sans: a, retires });
           }
         }
       }
@@ -348,7 +560,7 @@
   }
 
   function dessinerRedistribution(paire) {
-    const rows = paire.avec.scores.map(([id, v]) => {
+    const rows = paire.avec.scores.filter(([id]) => CAND[id]).map(([id, v]) => {
       const s = paire.sans.scores.find(([cid]) => cid === id);
       return { id, avec: v, sans: s ? s[1] : null, retire: paire.retires.includes(id) };
     }).sort((a, b) => b.avec - a.avec);
@@ -396,6 +608,7 @@
     const m = new Map();
     for (const p of polls) {
       for (const [a, , b] of p.duels) {
+        if (!CAND[a] || !CAND[b]) continue;
         const key = [a, b].sort((x, y) => nom(x).localeCompare(nom(y), "fr")).join("|");
         m.set(key, (m.get(key) || 0) + 1);
       }
@@ -419,6 +632,8 @@
       return;
     }
     const [a, b] = state.duel.split("|");
+    const cA = styleCandidat(a).couleur;
+    const cB = styleCandidat(b).couleur;
     const pts = [];
     for (const p of polls) {
       for (const [x, sx, y, sy] of p.duels) {
@@ -440,14 +655,14 @@
       svg.append(lab);
     });
     if (pts.length > 1) {
-      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sa)).join(" "), fill: "none", stroke: "#2c4456", "stroke-width": 1.5, opacity: 0.45 }));
-      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sb)).join(" "), fill: "none", stroke: "#8a8175", "stroke-width": 1.5, opacity: 0.45 }));
+      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sa)).join(" "), fill: "none", stroke: cA, "stroke-width": 1.5, opacity: 0.45 }));
+      svg.append(svgEl("polyline", { points: pts.map((q) => x(jourNum(q.p.fin)) + "," + y(q.sb)).join(" "), fill: "none", stroke: cB, "stroke-width": 1.5, opacity: 0.45 }));
     }
     pts.forEach((q) => {
       const inst = INST.indexOf(q.p.institut);
       const g = svgEl("g");
-      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sa), 4, "#2c4456", "#2c4456", false));
-      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sb), 4, "#8a8175", "#8a8175", false));
+      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sa), 4, cA, cA, false));
+      g.append(marqueur(inst, x(jourNum(q.p.fin)), y(q.sb), 4, cB, cB, false));
       const tip = svgEl("title");
       tip.textContent = `${q.p.institut}, ${dateCourte(q.p.fin)} : ${nom(a)} ${pct(q.sa)}, ${nom(b)} ${pct(q.sb)}`;
       g.append(tip);
@@ -462,7 +677,7 @@
       svg.append(lab);
     }
     host.append(svg);
-    $("legende-duel").innerHTML = `<span><i class="swatch" style="background:#2c4456;border-radius:99px"></i>${nom(a)}</span><span><i class="swatch" style="background:#8a8175;border-radius:99px"></i>${nom(b)}</span><span>${pts.length} duel${pts.length > 1 ? "s" : ""}</span>`;
+    $("legende-duel").innerHTML = `<span><i class="swatch" style="background:${cA};border-radius:99px"></i>${nom(a)}</span><span><i class="swatch" style="background:${cB};border-radius:99px"></i>${nom(b)}</span><span>${pts.length} duel${pts.length > 1 ? "s" : ""}</span>`;
 
     const table = document.createElement("table");
     table.innerHTML = `<thead><tr><th>Sondage</th><th>${nom(a)}</th><th>${nom(b)}</th></tr></thead>`;
@@ -549,8 +764,10 @@
 
   function remplirSelects() {
     $("institut").innerHTML = `<option value="tous">Tous les instituts</option>` + INST.map((n) => `<option value="${n}">${n}</option>`).join("");
-    const opts = [`<option value="principaux">Six candidats en tête</option>`]
-      .concat(testes().map((c) => `<option value="${c.id}">${c.nom}</option>`));
+    const opts = [
+      `<option value="principaux">Six candidats en tête</option>`,
+      `<option value="tous">Tous les candidats testés</option>`,
+    ].concat(testes().map((c) => `<option value="${c.id}">${c.nom}</option>`));
     $("candidat-courbe").innerHTML = opts.join("");
   }
 
@@ -581,7 +798,7 @@
       });
     });
     $("institut").addEventListener("change", (e) => { state.institut = e.target.value; rendre(); });
-    $("candidat-courbe").addEventListener("change", (e) => { state.candidat = e.target.value; dessinerCourbes(pollsFiltres()); });
+    $("candidat-courbe").addEventListener("change", (e) => { state.candidat = e.target.value; state.focus = ""; dessinerCourbes(pollsFiltres()); });
     $("retire").addEventListener("change", (e) => { state.retire = e.target.value; state.paire = ""; dessinerPaire(pollsFiltres()); });
     $("paire").addEventListener("change", (e) => { state.paire = e.target.value; dessinerPaire(pollsFiltres()); });
     $("duel").addEventListener("change", (e) => { state.duel = e.target.value; dessinerDuels(pollsFiltres()); });

@@ -340,10 +340,15 @@ def prepare() -> dict:
             + ". Ajoutez-les dans ce fichier, puis relancez la préparation."
         )
 
+    # Seuls les candidats déclarés ou retirés sont affichés.
+    # Les statuts « pressenti » et « non listé comme déclaré » restent dans le CSV
+    # et dans les scores publiés, mais sortent des listes du site.
+    statuts_affiches = {"déclaré", "candidature retirée"}
     candidats = []
+    masques = []
     for cid in universe:
         row = refby[cid]
-        candidats.append({
+        fiche = {
             "id": cid,
             "nom": row.get("candidat") or names.get(cid) or cid,
             "parti": row.get("parti") or parties.get(cid) or "",
@@ -353,7 +358,12 @@ def prepare() -> dict:
             "retrait": row.get("date_retrait") or "",
             "note": row.get("source_note") or "",
             "teste": tested.get(cid, 0),
-        })
+        }
+        if fiche["statut"] in statuts_affiches:
+            candidats.append(fiche)
+        elif tested.get(cid, 0):
+            masques.append(fiche["nom"])
+    masques.sort(key=lambda n: n.casefold())
 
     matrice = []
     for sondage in sondages:
@@ -411,6 +421,7 @@ def prepare() -> dict:
             "sondages": len(sondages),
             "instituts": len(instituts),
             "candidats": len(candidats),
+            "personnalites_non_candidates": masques,
             "hypotheses": sum(len(s["hypotheses"]) for s in sondages),
             "duels": len(second),
             "sondax_sondages": len({r["sondage_id"] for r in sx if r["tour"] == "1"}),

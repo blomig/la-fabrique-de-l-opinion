@@ -61,6 +61,10 @@ Colonnes :
 
 Pour ajouter un candidat nouvellement déclaré, ajoutez une ligne. Pour corriger une date, modifiez la ligne existante. Si Sondax teste un identifiant absent de ce fichier, la préparation s'arrête et indique le nom à ajouter.
 
+Le site n'affiche comme candidats que les lignes dont `statut_wikipedia` vaut `déclaré` ou `candidature retirée`. Les lignes `pressenti` ou `non listé comme déclaré` restent dans le fichier, pour documenter une personnalité testée, mais elles n'apparaissent dans aucune liste du site : sélecteurs, légende, courbes, moyenne, matrice, instituts, vue avec ou sans, liste de référence. Les candidatures retirées restent affichées, avec leur date de retrait. Les hypothèses, le nombre de sondages et les scores publiés ne sont pas modifiés.
+
+Si une nouvelle personnalité est testée sans être déclarée, ajoutez-la avec le statut `non listé comme déclaré` ou `pressenti`. La mise à jour quotidienne l'écartera alors des listes, sans la retirer des données de sondage.
+
 La page Wikipédia est retéléchargée chaque jour pour vérifier qu'elle est toujours lisible. Elle n'écrase pas ce fichier : les dates restent sous contrôle manuel.
 
 ### `criteres.yml`

@@ -18,6 +18,14 @@ MOIS = [
 ]
 
 
+def liste_fr(noms: list[str]) -> str:
+    if not noms:
+        return ""
+    if len(noms) == 1:
+        return noms[0]
+    return ", ".join(noms[:-1]) + " et " + noms[-1]
+
+
 def date_fr(iso: str) -> str:
     if not iso:
         return ""
@@ -57,6 +65,7 @@ def main() -> int:
         "{{NB_HYPOTHESES}}": str(meta["hypotheses"]),
         "{{NB_DUELS}}": str(meta["duels"]),
         "{{NB_SONDAX}}": str(meta["sondax_sondages"]),
+        "{{PERSONNALITES_NON_CANDIDATES}}": liste_fr(meta.get("personnalites_non_candidates") or []),
     }
     for key, value in replacements.items():
         html = html.replace(key, value)
