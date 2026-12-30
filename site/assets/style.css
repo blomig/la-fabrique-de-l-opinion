@@ -213,6 +213,33 @@ h3 {
 .chart { width: 100%; max-width: 100%; overflow-x: auto; }
 .chart svg { display: block; width: 100%; height: auto; min-width: 36rem; }
 .chart text { font-family: var(--sans); }
+.chart .serie { cursor: pointer; }
+.chart.isole .serie { opacity: 0.16; }
+.chart.isole .serie.actif { opacity: 1; }
+.chart.isole .bande-fond { opacity: 0.35; }
+.legende-candidats { margin: 0.2rem 0 0.4rem; }
+.legende-candidats summary { font-size: 0.92rem; }
+.legend-candidats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  padding: 0.1rem 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.legend-candidats button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.legend-candidats .trait {
+  width: 1.15rem;
+  height: 0;
+  border-top: 2.5px solid currentColor;
+  display: inline-block;
+}
+#courbe-focus { min-height: 1.2em; margin: 0.15rem 0 0.35rem; }
 
 .bars { display: grid; gap: 0.55rem; margin-top: 0.6rem; }
 .bar-row {
@@ -355,6 +382,7 @@ summary { cursor: pointer; color: var(--accent); }
   .field { min-width: 100%; }
   .seg button { flex: 1 1 auto; }
   .chart svg { min-width: 32rem; }
+  #chart-courbes svg { min-width: 40rem; }
   .sticky-col { min-width: 7.4rem; max-width: 7.4rem; }
   .matrix .sticky-col { font-size: 0.82rem; }
   h2 { font-size: 1.28rem; }

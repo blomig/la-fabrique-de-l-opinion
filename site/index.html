@@ -64,13 +64,21 @@
 
     <section id="courbes">
       <h2>Les intentions de vote dans le temps</h2>
-      <p class="caption">Un point par sondage. La forme du point indique l'institut. Le score vient de l'hypothèse principale ; s'il n'y figure pas, c'est celui de l'hypothèse la plus large où le candidat apparaît, avec un marqueur creux. Un candidat absent de toutes les hypothèses apparaît en bas comme un cercle « non testé », cerclé s'il était déclaré à cette date. Les dates de déclaration et de retrait sont marquées.</p>
+      <p class="caption">Tous les candidats choisis sont tracés sur les mêmes axes. La couleur du trait désigne le candidat, la forme du point désigne l'institut. Le score vient de l'hypothèse principale ; s'il n'y figure pas, c'est celui de l'hypothèse la plus large où le candidat apparaît, avec un marqueur creux. Sous l'axe, une bande indique les sondages où un candidat n'était pas testé : le marqueur est creux, et cerclé s'il était déclaré à cette date. Survolez ou sélectionnez un candidat pour l'isoler. Les traits de déclaration et de retrait apparaissent pour le candidat mis en avant, ou pour le candidat choisi seul.</p>
       <div class="panel">
         <div class="field" style="max-width:28rem;margin-bottom:0.8rem">
-          <label for="candidat-courbe">Candidat</label>
+          <label for="candidat-courbe">Candidats</label>
           <select id="candidat-courbe"></select>
         </div>
-        <div class="legend" id="legende-instituts"></div>
+        <details class="legende-candidats" id="legende-instituts-bloc" open>
+          <summary>Instituts et formes</summary>
+          <div class="legend" id="legende-instituts"></div>
+        </details>
+        <details class="legende-candidats" id="legende-candidats-bloc" open>
+          <summary>Candidats et couleurs</summary>
+          <div class="legend legend-candidats" id="legende-candidats"></div>
+        </details>
+        <p class="caption" id="courbe-focus" aria-live="polite"></p>
         <div class="chart" id="chart-courbes"></div>
         <details>
           <summary>Voir les chiffres</summary>
