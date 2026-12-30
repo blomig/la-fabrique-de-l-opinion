@@ -28,7 +28,7 @@ RAW = os.path.join(BASE, "raw")
 UA = (
     "LaFabriqueDeLOpinion/1.0 "
     "(https://github.com/blomig/la-fabrique-de-l-opinion; "
-    "mise à jour quotidienne d'un site statique)"
+    "mise à jour tous les 3 jours d'un site statique)"
 )
 
 SONDAX_CSV = "https://sondax.fr/donnees/sondages-presidentielle-2027.csv"
