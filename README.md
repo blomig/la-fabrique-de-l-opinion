@@ -4,7 +4,7 @@ Site statique : [https://blomig.github.io/la-fabrique-de-l-opinion/](https://blo
 
 Qui les instituts testent, qui ils écartent, et ce que disent les sondages de la présidentielle 2027.
 
-Le site est en français, sans tracker ni cookie. Il est reconstruit chaque jour à partir des sources publiques, puis publié sur GitHub Pages.
+Le site est en français, sans tracker ni cookie. Il est reconstruit tous les 3 jours à partir des sources publiques, puis publié sur GitHub Pages.
 
 ## Contenu
 
@@ -29,7 +29,7 @@ python scripts/construire.py
 python -m http.server --directory dist 8080
 ```
 
-Le build ajoute une empreinte de cache aux adresses de `assets/style.css`, `assets/app.js` et `data/donnees.json`. Elle est calculée à partir du contenu du fichier, donc elle change dès que le style, le script ou les données changent, y compris lors de la mise à jour quotidienne.
+Le build ajoute une empreinte de cache aux adresses de `assets/style.css`, `assets/app.js` et `data/donnees.json`. Elle est calculée à partir du contenu du fichier, donc elle change dès que le style, le script ou les données changent, y compris lors de la mise à jour tous les 3 jours.
 
 Pour rejouer la préparation sur un jeu de sources déjà téléchargé :
 
@@ -65,9 +65,9 @@ Pour ajouter un candidat nouvellement déclaré, ajoutez une ligne. Pour corrige
 
 Le site n'affiche comme candidats que les lignes dont `statut_wikipedia` vaut `déclaré` ou `candidature retirée`. Les lignes `pressenti` ou `non listé comme déclaré` restent dans le fichier, pour documenter une personnalité testée, mais elles n'apparaissent dans aucune liste du site : sélecteurs, légende, courbes, moyenne, matrice, instituts, vue avec ou sans, liste de référence. Les candidatures retirées restent affichées, avec leur date de retrait. Les hypothèses, le nombre de sondages et les scores publiés ne sont pas modifiés.
 
-Si une nouvelle personnalité est testée sans être déclarée, ajoutez-la avec le statut `non listé comme déclaré` ou `pressenti`. La mise à jour quotidienne l'écartera alors des listes, sans la retirer des données de sondage.
+Si une nouvelle personnalité est testée sans être déclarée, ajoutez-la avec le statut `non listé comme déclaré` ou `pressenti`. La mise à jour tous les 3 jours l'écartera alors des listes, sans la retirer des données de sondage.
 
-La page Wikipédia est retéléchargée chaque jour pour vérifier qu'elle est toujours lisible. Elle n'écrase pas ce fichier : les dates restent sous contrôle manuel.
+La page Wikipédia est retéléchargée tous les 3 jours pour vérifier qu'elle est toujours lisible. Elle n'écrase pas ce fichier : les dates restent sous contrôle manuel.
 
 ### `criteres.yml`
 
@@ -95,11 +95,11 @@ Si Sondax cesse de fusionner ces sondages, ou en fusionne d'autres, mettez à jo
 
 Le même fichier traduit les noms d'instituts (`Harris` → `Toluna Harris Interactive`, `Ipsos` → `Ipsos BVA`).
 
-## Mise à jour quotidienne
+## Mise à jour tous les 3 jours
 
 Le workflow `.github/workflows/pages.yml` :
 
-- tourne chaque jour vers 6 h UTC, et peut être lancé à la main (`workflow_dispatch`) ;
+- tourne tous les 3 jours vers 6 h UTC, et peut être lancé à la main (`workflow_dispatch`) ;
 - retélécharge le CSV Sondax, la page Wikipédia des candidatures et le CSV des notices ;
 - régénère les données et le site ;
 - publie sur GitHub Pages avec `actions/deploy-pages`.
