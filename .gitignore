@@ -1,0 +1,8 @@
+# Sources téléchargées et artefacts de construction
+/raw/
+/dist/
+/build/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

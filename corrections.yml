@@ -1,0 +1,39 @@
+# Corrections manuelles appliquées aux données Sondax.
+# Ce fichier est versionné : on peut l'éditer sans toucher au script.
+
+# Sondax fusionne parfois deux sondages OpinionWay du même jour.
+# Chaque séparation s'appuie sur les notices de la Commission des sondages.
+separations:
+  - sondage_id: opinionway-2026-11-26
+    note: "Sondax fusionne le sondage CNews et le baromètre RCF-La Vie du 26 novembre 2026."
+    parties:
+      - id: opinionway-cnews-2026-11-26
+        notice: "10400"
+        # Tout sauf l'hypothèse 6 du premier tour.
+        sauf:
+          - tour: "1"
+            configurations: ["6"]
+      - id: opinionway-rcf-2026-11-26
+        notice: "10406"
+        seulement:
+          - tour: "1"
+            configurations: ["6"]
+
+  - sondage_id: opinionway-2026-10-14
+    note: "Sondax fusionne le Présitrack Les Echos / Radio Classique et le sondage CNews du 14 octobre 2026."
+    parties:
+      - id: opinionway-presitrack-2026-10-14
+        notice: "10318"
+        seulement:
+          - tour: "1"
+            configurations: ["1", "2", "3"]
+      - id: opinionway-cnews-2026-10-14
+        notice: "10319"
+        sauf:
+          - tour: "1"
+            configurations: ["1", "2", "3"]
+
+# Noms d'instituts tels qu'affichés sur le site.
+instituts:
+  Harris: Toluna Harris Interactive
+  Ipsos: Ipsos BVA

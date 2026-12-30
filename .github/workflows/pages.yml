@@ -1,0 +1,74 @@
+name: Construire et publier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: pip install pyyaml
+
+      - name: Télécharger les sources
+        run: python scripts/telecharger.py
+
+      - name: Préparer les données
+        run: python scripts/preparer_donnees.py
+
+      - name: Construire le site
+        run: python scripts/construire.py
+
+      - name: Vérifier le site construit
+        run: |
+          test -f dist/index.html
+          test -f dist/data/donnees.json
+          python - <<'PY'
+          import json
+          data = json.load(open("dist/data/donnees.json", encoding="utf-8"))
+          meta = data["meta"]
+          assert meta["sondages"] >= 20, meta
+          assert meta["hypotheses"] >= 20, meta
+          assert data["sondages"], "aucun sondage"
+          print(meta)
+          PY
+
+      - name: Préparer l'artefact Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publier sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
